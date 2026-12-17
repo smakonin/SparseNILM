@@ -5,6 +5,7 @@
 
 import sys, json, numpy
 from functools import reduce
+from collections import Counter, defaultdict
 
 def product(a):
     """Calculate the product of a list."""
@@ -47,7 +48,7 @@ def FNV_hash(d, key):
 
 def rehash(kv):
     """Create a minimal perfect hash function/table based on the code by Steve Hanov."""    
-    kv = list(filter(None.__ne__, kv))
+    kv = [entry for entry in kv if entry is not None]
     kvlen = len(kv)
     if(kvlen == 1):
         return ([0], kv)
@@ -181,7 +182,7 @@ class CompressedVector:
                 i = self.keys.index(key)
                 self.values[i] = value
             except:
-                self.keys.append(col)
+                self.keys.append(key)
                 self.values.append(value)
         elif self.indexing == 1:
             (i, v) = hash_lookup(self.hash_table, self.values, key)
@@ -229,8 +230,14 @@ class CompressedVector:
     def size(self):
         return self.length
         
-    def nonzero(self):
+    def slots(self):
+        """Historical Table II vector capacity, including hash padding."""
         return len(self.values)
+
+    def nonzero(self):
+        if self.indexing == 1:
+            return sum(v is not None and v[1] != 0 for v in self.values)
+        return sum(v is not None and v != 0 for v in self.values)
         
     def sparsity(self):
         return round(1.0 - self.nonzero() / self.size(), 4)      
@@ -387,18 +394,23 @@ class CompressedMatrix:
         self.normalized = True
             
     def bytes(self):
-        b = sys.getsizeof(self) + sys.getsizeof(self.keys) + sys.getsizeof(self.hash_table)
-        for vector in self.vectors:
-            if vector is None:
-                continue
-            if self.indexing == 1:
-                (k, vector) = vector
-            b += vector.size()
-        return b       
+        """Shallow bytes of the matrix and vector containers, excluding payloads."""
+        total = (sys.getsizeof(self) + sys.getsizeof(self.keys) +
+                 sys.getsizeof(self.hash_table) + sys.getsizeof(self.vectors))
+        for entry in self.vectors:
+            if entry is not None:
+                vector = entry[1] if self.indexing == 1 else entry
+                total += vector.bytes()
+        return total
 
     def size(self):
         return self.rows * self.cols
         
+    def slots(self):
+        """Sum of historical column capacities."""
+        return sum((v[1] if self.indexing == 1 else v).slots()
+                   for v in self.vectors if v is not None)
+
     def nonzero(self):
         c = 0
         for vector in self.vectors:
@@ -496,11 +508,13 @@ class SuperStateHMM:
         self.A = CompressedMatrix('A', self.K, self.K, 'hashing')
         self.B = CompressedMatrix('B', self.K, self.N, 'full')
         
-        pbar_incro = len(obs) // 20
+        pbar_incro = max(1, len(obs) // 20)
         k0 = self.entangle_k(hidden[0])
         for i in range(len(obs)):
             k1 = self.entangle_k(hidden[i])
             y1 = obs[i]
+            if not 0 <= y1 < self.N:
+                raise ValueError("Aggregate reading outside the configured range")
       
             self.P0.incro(k1)
             self.A.incro(k0,k1)
@@ -538,16 +552,70 @@ class SuperStateHMM:
 #        self.B.rowtl = None
                     
         if verbose:
-            print('\tOptimization (Space) - Sparsity:')
-            print('\t\tP0[K]:    %6s%% sparse, non-zero values = %16s /  %30s.' % (str(round(self.P0.sparsity() * 100, 2)), format(self.P0.nonzero(), ',d'), format(self.P0.size(), ',d')))
-            print('\t\tA[K,K]:   %6s%% sparse, non-zero values = %16s /  %30s.' % (str(round(self.A.sparsity() * 100, 2)), format(self.A.nonzero(), ',d'), format(self.A.size(), ',d')))
-            print('\t\tB[K,N]:   %6s%% sparse, non-zero values = %16s /  %30s.' % (str(round(self.B.sparsity() * 100, 2)), format(self.B.nonzero(), ',d'), format(self.B.size(), ',d')))
-            
-            print('\tMemory Storage Requirements for Model:')
-            print('\t\tP0[K]:    %20s bytes.' % (format(self.P0.bytes(), ',d')))
-            print('\t\tA[K,K]:   %20s bytes.' % (format(self.A.bytes(), ',d')))
-            print('\t\tB[K,N]:   %20s bytes.' % (format(self.B.bytes(), ',d')))
-            print('\t\tTOTAL---->%20s bytes.' % (format(self.P0.bytes() + self.A.bytes() + self.B.bytes(), ',d')))
+            self.report_storage()
+
+    def build_batch(self, obs, hidden, verbose=True):
+        """Construct the same single-sequence model with one final hash per column.
+
+        Temporarily buffer counts for observed keys. The initial transition
+        is a self-loop, matching build(). Keep the original normalization,
+        indexing scheme and final column traversal order for Viterbi ties.
+        """
+        if len(obs) == 0 or len(obs) != len(hidden):
+            raise ValueError("Expected equally many observations and hidden rows, at least one.")
+        states = numpy.zeros(len(obs), dtype=numpy.int64)
+        if self.K > numpy.iinfo(numpy.int64).max:
+            raise OverflowError("Use the incremental builder for IDs wider than 63 bits.")
+        for m, bins in enumerate(self.bin_obs):
+            column = hidden[:, m]
+            if column.min() < 0:
+                raise ValueError("Negative appliance measurement")
+            states *= self.Km[m]
+            states += numpy.take(bins, column, mode='clip')
+        counts = Counter()
+        transitions = defaultdict(Counter)
+        emissions = defaultdict(Counter)
+        previous = int(states[0])
+        for state, reading in zip(states.tolist(), obs, strict=True):
+            if not 0 <= reading < self.N:
+                raise ValueError("Aggregate reading outside the configured range")
+            counts[state] += 1
+            transitions[state][previous] += 1
+            emissions[reading][state] += 1
+            previous = state
+
+        self.P0 = CompressedVector('P0', self.K, 'hashing')
+        self.P0.hash_table, self.P0.values = rehash(list(counts.items()))
+        self.P0.normalize()
+        self.A = CompressedMatrix('A', self.K, self.K, 'hashing')
+        self.B = CompressedMatrix('B', self.K, self.N, 'full')
+        for matrix, columns in ((self.A, transitions), (self.B, emissions)):
+            for key, values in columns.items():
+                vector = CompressedVector(matrix.name + '.c' + str(key), self.K, 'hashing')
+                vector.hash_table, vector.values = rehash(list(values.items()))
+                if matrix is self.A:
+                    matrix.vectors.append((key, vector))
+                else:
+                    matrix.vectors[key] = vector
+                for row, number in values.items():
+                    matrix.rowtl[row] = matrix.rowtl.get(row, 0) + number
+            if matrix is self.A:
+                matrix.hash_table, matrix.vectors = rehash(matrix.vectors)
+            matrix.normalize()
+        if verbose:
+            self.report_storage()
+
+    def report_storage(self):
+        print('\tOptimization (Space) - Sparsity:')
+        print('\t\tP0[K]:    %6s%% sparse, non-zero values = %16s /  %30s.' % (str(round(self.P0.sparsity() * 100, 2)), format(self.P0.nonzero(), ',d'), format(self.P0.size(), ',d')))
+        print('\t\tA[K,K]:   %6s%% sparse, non-zero values = %16s /  %30s.' % (str(round(self.A.sparsity() * 100, 2)), format(self.A.nonzero(), ',d'), format(self.A.size(), ',d')))
+        print('\t\tB[K,N]:   %6s%% sparse, non-zero values = %16s /  %30s.' % (str(round(self.B.sparsity() * 100, 2)), format(self.B.nonzero(), ',d'), format(self.B.size(), ',d')))
+
+        print('\tShallow container bytes (excludes payloads):')
+        print('\t\tP0[K]:    %20s bytes.' % (format(self.P0.bytes(), ',d')))
+        print('\t\tA[K,K]:   %20s bytes.' % (format(self.A.bytes(), ',d')))
+        print('\t\tB[K,N]:   %20s bytes.' % (format(self.B.bytes(), ',d')))
+        print('\t\tTOTAL---->%20s bytes.' % (format(self.P0.bytes() + self.A.bytes() + self.B.bytes(), ',d')))
 
     def make_shared(self, stats_only=False, verbose=True):
         """Create safe, shared memory, multiprocessing structures: P0, A, B."""
@@ -580,6 +648,8 @@ class SuperStateHMM:
         bins = []
         
         for m in range(self.M):
+            if X[m] < 0:
+                raise ValueError("Negative appliance measurement")
             if X[m] >= len(self.bin_obs[m]):
                 bins.append(self.bin_obs[m][-1])
             else:

@@ -3,17 +3,51 @@
 # Copyright (C) 2013-2015 Stephen Makonin. All Right Reserved.
 #
 
-def dict_argmax(d):
+def _legacy_order(keys):
+    """Emulate CPython 3.4 integer-key iteration for insert-only score tables.
+
+    See Objects/dictobject.c in CPython v3.4.3 for growth and probing.
+    Only used for ties in historical reproductions. State IDs are nonnegative.
+    """
+    slots = [None] * 8
+
+    def insert(key):
+        pos = perturb = hash(int(key))
+        mask = len(slots) - 1
+        while slots[pos & mask] is not None:
+            pos = (5 * pos + perturb + 1) & mask
+            perturb >>= 5
+        slots[pos & mask] = key
+
+    for used, key in enumerate(keys):
+        if used >= (2 * len(slots) + 1) // 3:
+            previous = slots
+            minimum = 2 * used + len(previous) // 2
+            slots = [None] * (1 << minimum.bit_length())
+            for item in previous:
+                if item is not None:
+                    insert(item)
+        insert(key)
+    return (key for key in slots if key is not None)
+
+
+def dict_argmax(d, legacy_ties=False):
     m_idx = m_val = 0
     
+    tied = False
     for (idx, val) in d.items():
         if val > m_val:
             m_val = val
             m_idx = idx
+            tied = False
+        elif legacy_ties and val == m_val and val > 0:
+            tied = True
+    if tied:
+        m_idx = next(idx for idx in _legacy_order(d) if d[idx] == m_val)
 
     return (m_val, m_idx)
 
-def disagg_algo(hmm, y):    
+def disagg_algo(hmm, y, *, legacy_ties=False):
     cdone = [0, 0]
     ctotal = [hmm.K, hmm.K * hmm.K]
     
@@ -38,4 +72,4 @@ def disagg_algo(hmm, y):
             if j not in Pt[1] or p >= Pt[1][j]:
                 Pt[1][j] = p
 
-    return dict_argmax(Pt[1]) + tuple([Pt[1]]) + (cdone, ctotal)
+    return dict_argmax(Pt[1], legacy_ties) + tuple([Pt[1]]) + (cdone, ctotal)

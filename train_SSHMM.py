@@ -23,9 +23,15 @@ print()
 print('Start Time = ', datetime.now(), '(local time)')
 print()
 
+clip_negative = '--clip-negative' in sys.argv[9:]
+if clip_negative:
+    sys.argv.remove('--clip-negative')
+batch_build = sys.argv[-1] == '--batch-build'
+if batch_build:
+    sys.argv.pop()
 if len(sys.argv) != 9:
     print()
-    print('USAGE: %s [modeldb] [dataset] [precision] [max obs] [denoised] [max states] [folds] [ids]' % (sys.argv[0]))
+    print('USAGE: %s [modeldb] [dataset] [precision] [max obs] [denoised] [max states] [folds] [ids] [--batch-build] [--clip-negative]' % (sys.argv[0]))
     print()
     print('       [modeldb]    - file name of model (omit file ext).')
     print('       [dataset]    - file name of dataset to use (omit file ext).')
@@ -54,7 +60,7 @@ models_dir = './models/%s.json'
 print()
 sshmms = []
 train_times = []
-folds = Folding(dataset_loader(datasets_dir % dataset, ids, precision, denoised), folds)
+folds = Folding(dataset_loader(datasets_dir % dataset, ids, precision, denoised, clip_negative=clip_negative), folds)
 for (fold, priors, testing) in folds: 
     del testing
     tm_start = time()
@@ -75,9 +81,12 @@ for (fold, priors, testing) in folds:
     print('\tConverting DataFrame in to obs/hidden lists...')
     obs_id = list(priors)[0]
     obs = list(priors[obs_id])
-    hidden = [i for i in priors[ids].to_records(index=False)]
-    
-    sshmm.build(obs, hidden)
+    if batch_build:
+        print('Building hash tables once from accumulated counts.')
+        sshmm.build_batch(obs, priors[ids].to_numpy())
+    else:
+        hidden = list(priors[ids].to_records(index=False))
+        sshmm.build(obs, hidden)
     sshmms.append(sshmm)
     
     train_times.append((time() - tm_start) / 60)
@@ -124,6 +133,9 @@ report.append(['B Sparsity', round(sum([sshmm.B.sparsity() for sshmm in sshmms])
 report.append(['B bytes', round(sum([sshmm.B.bytes() for sshmm in sshmms]) / len(sshmms), 1)])
 
 print()
+for name in ('P0', 'A', 'B'):
+    report.append([name + ' Slots', mean(getattr(model, name).slots() for model in sshmms)])
+
 print('-------------------------------- CSV REPORTING --------------------------------')
 print()
 print(','.join([c[0] for c in report]))

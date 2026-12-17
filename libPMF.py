@@ -27,6 +27,8 @@ class EmpiricalPMF:
         self.bin_count = 0
         
         for val in priors:
+            if not 0 <= val < self.maxobs:
+                raise ValueError(f'{label} reading {val} outside [0, {self.maxobs}). Check precision and max obs.')
             self.histogram[val] += 1
 
         for i in range(self.maxobs):

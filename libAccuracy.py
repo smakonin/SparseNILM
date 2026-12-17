@@ -74,7 +74,7 @@ class Accuracy:
     false_discovery  = lambda self, m = -1: round(quotient(self.fp(m), self.tp(m) + self.fp(m)), 4)
     accuracy         = lambda self, m = -1: round(quotient(self.correct(m), self.correct(m) + self.incorrect(m)), 4)
     fscore           = lambda self, m = -1: round(2 * quotient(self.precision(m) * self.recall(m), self.precision(m) + self.recall(m)), 4)
-    matthews_correl  = lambda self, m = -1: round(quotient(self.tp(m) * self.tn(m) + self.fp(m) * self.fn(m), sqrt((self.tp(m) + self.fp(m)) * (self.tp(m) + self.fn(m)) * (self.tn(m) + self.fp(m)) * (self.tn(m) + self.fn(m)))), 4)
+    matthews_correl  = lambda self, m = -1: round(quotient(self.tp(m) * self.tn(m) - self.fp(m) * self.fn(m), sqrt((self.tp(m) + self.fp(m)) * (self.tp(m) + self.fn(m)) * (self.tn(m) + self.fp(m)) * (self.tn(m) + self.fn(m)))), 4)
     informedness     = lambda self, m = -1: round(self.tp_rate(m) + self.tn_rate(m) - 1, 4)
     markedness       = lambda self, m = -1: round(self.pos_predictive(m) + self.neg_predictive(m) - 1, 4)
     nde              = lambda self, m = -1: round(quotient(abs(self.est(m) - self.truth(m)), self.truth(m)), 4)
@@ -97,7 +97,13 @@ class Accuracy:
     truth_percent    = lambda self, m: round(quotient(self.truth(m), self.truth()), 4)
 
     # measurement added for prediction accuracy
-    mape             = lambda self, m = -1: round(quotient(sum(self.measure_mean_abs[m]), sum(self.trials)) if m >= 0 else quotient(self.ovall_mape, sum(self.trials)), 4)
+    def mape(self, m=-1):
+        """Mean fractional absolute error on samples with nonzero truth."""
+        if m >= 0:
+            total, n = sum(self.measure_mean_abs[m]), self.mape_counts[m]
+        else:
+            total, n = self.ovall_mape, self.total_mape_count
+        return round(total / n, 4) if n else float('nan')
 
     def __init__(self, items, folds):
         self.items = items
@@ -121,6 +127,8 @@ class Accuracy:
         self.measure_diff_sq = [[0 for s in range(self.folds)] for i in range(self.items)]
         self.measure_mean_abs = [[0 for s in range(self.folds)] for i in range(self.items)]
         self.ovall_mape = 0
+        self.mape_counts = [0] * self.items
+        self.total_mape_count = 0
 
     def classification_result(self, fold, est, truth, states):
         """Record the classification results of a test."""
@@ -144,6 +152,11 @@ class Accuracy:
     def measurement_result(self, fold, est, truth):
         """Record the classification results of a test."""
 
+        total = sum(truth)
+        if total:
+            self.ovall_mape += abs(total - sum(est)) / abs(total)
+            self.total_mape_count += 1
+
         for item in range(self.items):
             diff = est[item] - truth[item]
 
@@ -152,11 +165,13 @@ class Accuracy:
             self.measure_diff[item][fold] += abs(diff)
             self.measure_diff_sq[item][fold] += diff ** 2
 
+            if truth[item]:
+                self.measure_mean_abs[item][fold] += abs(diff) / abs(truth[item])
+                self.mape_counts[item] += 1
+
             rho = 0.2
             if est[item] > 0 and truth[item] > 0:
                 prec_diff = abs(diff) / truth[item]
-                self.measure_mean_abs[item][fold] += prec_diff
-                self.ovall_mape += abs(sum(truth) - sum(est)) / sum(truth)
 
                 if prec_diff <= rho:
                     self.count_atp[item][fold] += 1

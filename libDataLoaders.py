@@ -5,7 +5,7 @@
 
 import pandas
 
-def AMPds_r2013(filename, ids, precision, denoised=False, verbose=True):
+def AMPds_r2013(filename, ids, precision, denoised=False, verbose=True, *, clip_negative=False):
     """Loaders for the AMPds Release 2013 dataset."""
 
     timestamp_col = 'TimeStamp'
@@ -30,6 +30,19 @@ def AMPds_r2013(filename, ids, precision, denoised=False, verbose=True):
 
     if verbose: print('\tKeeping only columns %s.' % str(cols))
     df = df[[agg_meter_col] + cols]
+    # Negative values would otherwise index from the end of a Python list.
+    checked = cols if denoised else [agg_meter_col] + cols
+    negatives = df[checked] < 0
+    if negatives.any().any():
+        column = negatives.any().idxmax()
+        timestamp = negatives[column].idxmax()
+        if not clip_negative:
+            raise ValueError(
+                f'Negative AMPds R1 reading in {column} at {timestamp}. '
+                'Review the input or use --clip-negative for training and testing.')
+        if verbose:
+            print(f'Clipping {int(negatives.sum().sum())} negative readings to zero.')
+        df = df.clip(lower=0)
 
     if denoised:
         if verbose: print('\tDenoising aggregate meter column %s.' % agg_meter_col)
@@ -169,12 +182,14 @@ def REDD_lo(filename, ids, precision, denoised=False, verbose=True):
 
     return df
 
-def dataset_loader(filename, ids, precision, denoised=False, verbose=True):
+def dataset_loader(filename, ids, precision, denoised=False, verbose=True, *, clip_negative=False):
     """A generic loader that (based in keyword in name) will use the correct loader to load dataset."""
 
+    if clip_negative and 'AMPdsR1' not in filename:
+        raise ValueError('--clip-negative is only supported for AMPds R1.')
     df = None
     if 'AMPdsR1' in filename:
-        df = AMPds_r2013(filename, ids, precision, denoised, verbose)
+        df = AMPds_r2013(filename, ids, precision, denoised, verbose, clip_negative=clip_negative)
     elif 'AMPdsR2' in filename:
         df = AMPds_v2(filename, ids, precision, denoised, verbose)
     elif 'RAE' in filename:

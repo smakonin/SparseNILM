@@ -7,3 +7,6 @@ datasets/RAE*.csv
 models/*.json
 logs/*
 
+
+.venv/
+*.pyc

@@ -6,6 +6,7 @@
 
 import sys, json
 from statistics import mean
+from functools import partial
 from time import time
 from datetime import datetime
 from libDataLoaders import dataset_loader
@@ -22,9 +23,15 @@ print()
 print('Start Time = ', datetime.now(), '(local time)')
 print()
 
+clip_negative = '--clip-negative' in sys.argv[9:]
+if clip_negative:
+    sys.argv.remove('--clip-negative')
+legacy_ties = sys.argv[-1] == '--legacy-ties'
+if legacy_ties:
+    sys.argv.pop()
 if len(sys.argv) != 9:
     print()
-    print('USAGE: %s [test id] [modeldb] [dataset] [precision] [measure] [denoised] [limit] [algo name]' % (sys.argv[0]))
+    print('USAGE: %s [test id] [modeldb] [dataset] [precision] [measure] [denoised] [limit] [algo name] [--legacy-ties] [--clip-negative]' % (sys.argv[0]))
     print()
     print('       [test id]       - the seting ID.')
     print('       [modeldb]       - file name of model (omit file ext).')
@@ -43,9 +50,16 @@ print('Parameters:', sys.argv[1:])
 precision = float(precision)
 denoised = denoised == 'denoised'
 limit = limit.lower()
+if limit != 'all' and (not limit.isdigit() or int(limit) < 1):
+    sys.exit('Use a positive pair count or all.')
 if limit.isdigit():
     limit = int(limit)
 disagg_algo = getattr(__import__('algo_' + algo_name, fromlist=['disagg_algo']), 'disagg_algo')
+if legacy_ties:
+    if algo_name != 'SparseViterbi':
+        sys.exit('--legacy-ties requires SparseViterbi')
+    print('Resolving equal scores in CPython 3.4 dictionary order.')
+    disagg_algo = partial(disagg_algo, legacy_ties=True)
 print('Using disaggregation algorithm disagg_algo() from %s.' % ('algo_' + algo_name + '.py'))
 
 datasets_dir = './datasets/%s.csv'
@@ -85,7 +99,7 @@ adapted_errors = 0
 multi_switches_count = 0
 
 print()
-folds = Folding(dataset_loader(datasets_dir % dataset, labels, precision, denoised), folds)
+folds = Folding(dataset_loader(datasets_dir % dataset, labels, precision, denoised, clip_negative=clip_negative), folds)
 for (fold, priors, testing) in folds: 
     del priors
     tm_start = time()
@@ -99,7 +113,7 @@ for (fold, priors, testing) in folds:
     print('Begin evaluation testing on observations, compare against ground truth...')
     print()
     pbar = ''
-    pbar_incro = len(testing) // 20
+    pbar_incro = max(1, len(testing) // 20)
     for i in range(1, len(obs)):
         multi_switches_count += (sum([i != j for (i, j) in list(zip(hidden[i - 1], hidden[i]))]) > 1)
         
