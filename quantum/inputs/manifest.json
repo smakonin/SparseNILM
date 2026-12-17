@@ -1,0 +1,223 @@
+{
+  "source": "smakonin/SparseNILM",
+  "revision": "3ecc35e0d711f62d1c6a8e9782833cec2f5fa26c",
+  "original_sha256": {
+    "AMPdsR1_1min_A.csv": "7855bd341f885db65cfd94b159daa0be937d1b5d42895adacd3cf22731c86e21",
+    "libSSHMM.py": "94ef8b7da92b3e600789fa473e8382729a663da249b4d3cdaf92cabf7dba948d",
+    "algo_SparseViterbi.py": "ac874e2adaedf97b426437d7057e1cb0cde9c8b8a3a463140fa7c36c3f5df386"
+  },
+  "cases": {
+    "week_02": {
+      "model_sha256": "c242ab372264bfb479a12beffc6bfc9dbd8f4ce4d3e6285ce1a52c24cda4f3ba",
+      "reference_sha256": "5f6a27e490ad70d67dd00ffbba1a082c7e4c4b674eb40588d04a51a1387121d0",
+      "pairs_sha256": "8d701ded380a1f7f34d5f7e15797f891d2994c7d3e996e3d68a5aec85c7c3b01",
+      "pairs": 10080,
+      "distinct": 2827,
+      "training_rows": 514464,
+      "states": 16,
+      "labels": [
+        "BME",
+        "CDE"
+      ]
+    },
+    "week_05": {
+      "model_sha256": "6cad43ee396935f50f6bcba5a2fb49573c89f5a00ab830bafb76b8cda0d392e9",
+      "reference_sha256": "d69a525397acca977d96d56b38199399c85ed331d461702ef3f3b745cca552f6",
+      "pairs_sha256": "8d701ded380a1f7f34d5f7e15797f891d2994c7d3e996e3d68a5aec85c7c3b01",
+      "pairs": 10080,
+      "distinct": 2827,
+      "training_rows": 514464,
+      "states": 768,
+      "labels": [
+        "BME",
+        "CDE",
+        "CWE",
+        "DWE",
+        "FGE"
+      ]
+    },
+    "week_10": {
+      "model_sha256": "6e03b7ad689d7f1500be293fb73b5f521d6b2dc5d99238f0642dd6dd42525e77",
+      "reference_sha256": "409100bf688f46dd91eea963ce23790b24900e5e2a4157baf8ea9d09fbef93c3",
+      "pairs_sha256": "8d701ded380a1f7f34d5f7e15797f891d2994c7d3e996e3d68a5aec85c7c3b01",
+      "pairs": 10080,
+      "distinct": 2827,
+      "training_rows": 514464,
+      "states": 589824,
+      "labels": [
+        "BME",
+        "CDE",
+        "CWE",
+        "DWE",
+        "FGE",
+        "FRE",
+        "GRE",
+        "HPE",
+        "OFE",
+        "TVE"
+      ]
+    },
+    "week_15": {
+      "model_sha256": "64735c09801807cca7b1a1ce934345d0b9dba83c53cf193bb324c5fb7bf1ebd0",
+      "reference_sha256": "ca71b6d0d0023d78b0241aefb064ac0ab83974bf9564df91e72e7a1e24937f9e",
+      "pairs_sha256": "8d701ded380a1f7f34d5f7e15797f891d2994c7d3e996e3d68a5aec85c7c3b01",
+      "pairs": 10080,
+      "distinct": 2827,
+      "training_rows": 514464,
+      "states": 169869312,
+      "labels": [
+        "BME",
+        "CDE",
+        "CWE",
+        "DWE",
+        "FGE",
+        "FRE",
+        "GRE",
+        "HPE",
+        "OFE",
+        "TVE",
+        "WOE",
+        "B1E",
+        "B2E",
+        "DNE",
+        "EBE"
+      ]
+    },
+    "week_19": {
+      "model_sha256": "31445b9d06779ec5056cc2a9121b6d1cc661077961444c06904eb0b66caec336",
+      "reference_sha256": "d338c913a7c35c7c3a841c6b0d92a60f4e5e94d0bdaeef6e1030b8860092b8fd",
+      "pairs_sha256": "8d701ded380a1f7f34d5f7e15797f891d2994c7d3e996e3d68a5aec85c7c3b01",
+      "pairs": 10080,
+      "distinct": 2827,
+      "training_rows": 514464,
+      "states": 8153726976,
+      "labels": [
+        "BME",
+        "CDE",
+        "CWE",
+        "DWE",
+        "FGE",
+        "FRE",
+        "GRE",
+        "HPE",
+        "OFE",
+        "TVE",
+        "WOE",
+        "B1E",
+        "B2E",
+        "DNE",
+        "EBE",
+        "EQE",
+        "HTE",
+        "UTE",
+        "UNE"
+      ]
+    },
+    "paper_02": {
+      "model_sha256": "e7ec690b2c18ae0a72dd43414130af6623c68a1a46f9565af5019b00348c7c38",
+      "reference_sha256": "04940e17f9906a3cdad85ce1c6eb98c46e05132d066fd272e37a1ebd38f6a03e",
+      "pairs_sha256": "b8b727d76ccddd23d04b3c97defee15ff52e411f1194dcd279ff4432bba18455",
+      "pairs": 52000,
+      "distinct": 6863,
+      "training_rows": 524544,
+      "states": 16,
+      "labels": [
+        "BME",
+        "CDE"
+      ]
+    },
+    "paper_05": {
+      "model_sha256": "c0027de351f167eda4b71d30d691bdd1ecd4b2af15cf6962fb3260ab98d9c8e0",
+      "reference_sha256": "dc7f0feba66fea9c62d3ba66ae154e95483a53cb60fe90c19268629f211cecf4",
+      "pairs_sha256": "b8b727d76ccddd23d04b3c97defee15ff52e411f1194dcd279ff4432bba18455",
+      "pairs": 52000,
+      "distinct": 6863,
+      "training_rows": 524544,
+      "states": 768,
+      "labels": [
+        "BME",
+        "CDE",
+        "CWE",
+        "DWE",
+        "FGE"
+      ]
+    },
+    "paper_10": {
+      "model_sha256": "9e873f0bb8cbc0efb62ffeefb09c4b91481016459bc735d6bceb98e956684664",
+      "reference_sha256": "05d47d7f1b0a592d414288c168ac29ba87c0b873ed6d98e3bc2037bff72158f1",
+      "pairs_sha256": "b8b727d76ccddd23d04b3c97defee15ff52e411f1194dcd279ff4432bba18455",
+      "pairs": 52000,
+      "distinct": 6863,
+      "training_rows": 524544,
+      "states": 589824,
+      "labels": [
+        "BME",
+        "CDE",
+        "CWE",
+        "DWE",
+        "FGE",
+        "FRE",
+        "GRE",
+        "HPE",
+        "OFE",
+        "TVE"
+      ]
+    },
+    "paper_15": {
+      "model_sha256": "125527a5a906951469cca05a5994c666cc677ffecbcfbbf04aebc95768b8b319",
+      "reference_sha256": "ba9f9e512a3cfd6bfea46b9b27fe8d48f1f3fe82c8179ecc2cdad4fcc39bb9b2",
+      "pairs_sha256": "b8b727d76ccddd23d04b3c97defee15ff52e411f1194dcd279ff4432bba18455",
+      "pairs": 52000,
+      "distinct": 6863,
+      "training_rows": 524544,
+      "states": 169869312,
+      "labels": [
+        "BME",
+        "CDE",
+        "CWE",
+        "DWE",
+        "FGE",
+        "FRE",
+        "GRE",
+        "HPE",
+        "OFE",
+        "TVE",
+        "WOE",
+        "B1E",
+        "B2E",
+        "DNE",
+        "EBE"
+      ]
+    },
+    "paper_19": {
+      "model_sha256": "345ded68673c2b304513ec3b9763e3c36d3449eeea1e4172e1445c42d532c9f6",
+      "reference_sha256": "b18207c4fae70e630da6353a7a0c18fbb0212b1fb600396040d8ad9ebd467854",
+      "pairs_sha256": "b8b727d76ccddd23d04b3c97defee15ff52e411f1194dcd279ff4432bba18455",
+      "pairs": 52000,
+      "distinct": 6863,
+      "training_rows": 524544,
+      "states": 8153726976,
+      "labels": [
+        "BME",
+        "CDE",
+        "CWE",
+        "DWE",
+        "FGE",
+        "FRE",
+        "GRE",
+        "HPE",
+        "OFE",
+        "TVE",
+        "WOE",
+        "B1E",
+        "B2E",
+        "DNE",
+        "EBE",
+        "EQE",
+        "HTE",
+        "UTE",
+        "UNE"
+      ]
+    }
+  }
+}
