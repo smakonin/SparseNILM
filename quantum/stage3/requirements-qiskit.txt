@@ -1,0 +1,3 @@
+# Optional for QASM export and the independent CPU simulator checks.
+qiskit>=2.5,<3
+qiskit-aer>=0.17.2,<1

@@ -1,0 +1,24 @@
+{
+  "timestamp": "2026-12-17T16:09:22.818783+00:00",
+  "physical": [
+    2,
+    4,
+    3
+  ],
+  "backend": "ibm_fez",
+  "shots": 2048,
+  "plan": "4245498fc4b397b4cc36c1741073dbc527f519a02dabaaa3bafadf2b9465831b",
+  "programs": "cbeae22bb5af8db8b60f67542f1919901870c45c09ba36d2cc4b9688f108309d",
+  "times": {
+    "created": "2026-12-17T16:09:40.686833Z",
+    "finished": "2026-12-17T16:11:38.689753Z",
+    "running": "2026-12-17T16:09:41.812447Z"
+  },
+  "raw_digest": "2cb4085bb27cd99c663b3915faf1d4b0bb6ea1edbe54a8e09af4ec55e556d7ac",
+  "qpu_charge_time_seconds": 9,
+  "seed": 20261217,
+  "optimization_level": 3,
+  "mitigation": false,
+  "twirling": false,
+  "dynamical_decoupling": false
+}

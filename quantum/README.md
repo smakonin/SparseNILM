@@ -1,8 +1,37 @@
-# Quantum sparse maximum finding for SparseNILM
+# Quantum sparse Viterbi for SparseNILM
 
 Given two consecutive whole-home current readings, which appliance-state transition has the highest joint probability? This folder simulates a quantum search for that transition and compares it with the classical SparseNILM decoder.
 
-The folder runs independently. It includes the Python code, ten compressed SparseNILM models and pair frequencies derived from AMPds Release 1. NumPy is the only runtime dependency. No cloud account, QPU or separate data download is required.
+The example runs independently using NumPy, ten compressed SparseNILM models and pair frequencies derived from AMPds Release 1. No cloud account, QPU or separate data download is required for the example or the recorded feedback check.
+
+## Reproduce the adaptive-precision results
+
+The method in *An adaptive-precision quantum sparse Viterbi algorithm for load disaggregation* is in [Stage 9](stage9/README.md). AP-QSVA starts with a coarse comparison. If a marked transition fails verification at the target precision, the next comparison uses more bits.
+
+| Goal | Where to start |
+| --- | --- |
+| Run the original ideal search | [One search](#run-one-search) |
+| Test the adaptive controller and replay the measured feedback | [Offline commands](#test-the-adaptive-controller) |
+| Compare gate counts under common error limits | [Large candidate lists](stage9/README.md#what-happened-on-the-larger-lists) |
+| Check all 15 tables and reproduce Table 15 separately | [Online Resource 1](stage9/README.md#check-the-paper-from-online-resource-1) |
+
+With 52 days of training and the same limits on expected address and state errors, the two-bit start saved 33.37% on AMPds and 34.17% on R1Hz in estimated controlled-NOT equivalents relative to fixed 21-bit quantum search. Full-precision reads increased by 6.42% and 6.33%. These estimates do not demonstrate a speedup over classical decoding.
+
+## Experiments by stage
+
+For the [Stage 3 reversible scoring circuits](stage3/README.md), use the same models and environment. Stage 3 implements the phase operation with gates and counts the cost of reading the model. Qiskit is optional for circuit export and independent checks. The examples below describe the Stage 2 ideal search.
+
+[Stage 4](stage4/README.md) compares reversible model reads and an optional classical filter. It checks which transitions can be safely removed while preserving all optimal log scores and the original tie order.
+
+[Stage 5](stage5/README.md) extends the study to observation windows of length 2 through 128. It includes ordered readings, a sparse decoder with traceback, query simulations and reversible circuit comparisons.
+
+[Stage 6](stage6/README.md) locates the crossover between a classical scan and simulated maximum finding. It compares the original model graphs with controlled synthetic models and accounts for reversible lookup costs.
+
+[Stage 7](stage7/README.md) tests alternative memory circuits, writable score registers and exact formulas for the two probability terms. It measures how often the original models can reuse previous scores.
+
+[Stage 8](stage8/README.md) varies the precision of the probability terms. It compares gate savings with changes in appliance currents, classifications and complete Viterbi paths.
+
+[Stage 9](stage9/README.md) increases precision when a measured challenger loses verification. It includes forward tests on AMPds and a [second home using R1Hz](stage9/HOUSEHOLD.md), exact four-entry costs, a [large-list comparison under two error limits](stage9/LARGE_REPLAY.md), a full path comparison and offline replays of two IBM Fez studies.
 
 ## Run one search
 
@@ -45,6 +74,19 @@ python demo.py --model BigO_L02.json --pair 58 60
 ```
 
 For a custom model, use the integer units used in its training file. The demo's ampere labels assume the same scaling as the bundled models. A zero-score result is an abstention. A finite search can miss every positive transition, so only the independent exhaustive check can confirm an unsupported pair.
+
+## Test the adaptive controller
+
+After the NumPy setup above, run the following from `quantum/`.
+
+```sh
+cd stage9
+python -m unittest -v
+python feedback_audit.py
+cd ..
+```
+
+The feedback audit checks 128 histories across eight circuits using recorded IBM Fez measurements. It submits no jobs. The tests that require Qiskit or a C++17 compiler are skipped when their prerequisites are absent. See [Stage 9](stage9/README.md) for optional circuit replay, training and complete study checks. Use the full SparseNILM checkout to retrain the AMPds models. The separate R1Hz recording is needed only to refit those models.
 
 ## Reproduce the experiment
 

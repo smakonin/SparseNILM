@@ -2,6 +2,28 @@
 
 SparseNILM estimates the operating states of individual appliances from two consecutive whole-home meter readings. It uses a super-state hidden Markov model and a sparse Viterbi decoder. The repository includes the one-minute AMPds Release 1 current data used for Table II of the [IEEE Transactions on Smart Grid paper](https://doi.org/10.1109/TSG.2015.2494592). You can run the example on a laptop without a smart meter or an additional data download.
 
+## Quantum sparse Viterbi
+
+The [quantum folder](quantum/README.md) contains the ideal search simulator,
+reversible circuits and the adaptive-precision quantum sparse Viterbi algorithm
+(AP-QSVA). Start with the two-reading example, or go directly to the
+[adaptive comparison and offline IBM Fez replay](quantum/stage9/README.md).
+The classical quick start below is unchanged.
+
+To run the quantum example from the repository root in a Python 3.12 or newer
+virtual environment, use
+
+```sh
+python -m pip install -r quantum/requirements.txt
+python quantum/demo.py
+python quantum/stage9/feedback_audit.py
+```
+
+Both commands run locally without IBM credentials. The second checks the
+16,384 recorded feedback shots. For the paper's 15-table audit, use the
+[Online Resource 1 instructions](quantum/stage9/README.md#check-the-paper-from-online-resource-1).
+The Git tag `quantum-v1.0.0` identifies the first AP-QSVA release.
+
 ## Quick start
 
 Download and unpack the source ZIP or clone the repository with Git. Open a terminal in the directory containing this README. Use Python 3.12 or newer. The two-load test has been run on macOS with CPython 3.12.14, 3.14.4 and 3.15.3. Use a fresh virtual environment to keep the dependencies separate from your other projects.

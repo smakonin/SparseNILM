@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How many probability bits does SparseNILM need?</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#13343b;background:#f8f8f4;font:18px/1.43 "Times New Roman",Times,serif;font-variant-numeric:tabular-nums}
+main{max-width:1010px;margin:auto;padding:22px 34px 46px}
+header,footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:5px;text-transform:uppercase;font-weight:bold;color:#006c69;font-size:14px;letter-spacing:.08em;padding:11px 0}
+header{border-bottom:2px solid}footer{border-top:1px solid;margin-top:26px}
+h1,h2,h3{font-weight:normal;line-height:1.08;letter-spacing:-.02em;margin:.7em 0 .4em}
+h1{font-size:clamp(35px,5vw,52px);margin-top:.48em}h2{font-size:31px;margin-top:1em}h3{font-size:23px}
+p{margin:.5em 0 .8em}.lead{font-size:22px;max-width:870px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:25px 0 12px}
+.cols div{border-top:1px solid #82a8a5;padding-top:11px}
+b{color:#006c69}.big{font-size:33px;color:#006c69;display:block;line-height:1.12;margin-bottom:6px}
+.note{color:#4c6266;font-size:16px;margin:.6em 0}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;white-space:nowrap;font-size:17px}
+td,th{border-bottom:1px solid #d0dfdb;text-align:right;padding:7px 9px}td:first-child,th:first-child{text-align:left}
+th{font-size:15px;color:#38595f}tr.mark{background:#e0f0ea;color:#005c56}
+.box{border:1px solid #ceddd9;background:white;padding:16px 20px}
+.fields{display:flex;flex-wrap:wrap;gap:16px;align-items:end}
+label{font-size:16px;font-weight:bold;flex:1;min-width:170px}
+select{padding:6px 8px;background:white;color:inherit;font:18px "Times New Roman",Times,serif;width:100%;border:1px solid #7b9e9b;border-radius:3px;margin-top:5px}
+input{width:100%;accent-color:#006c69;display:block;margin:10px 0}
+#result{padding:10px 0 4px;color:#005b57;font-size:20px}
+.bar{background:#edf0eb;display:flex;width:100%;height:14px;margin:8px 0}
+#fill{background:#006c69}a{color:#006c69;text-underline-offset:3px}
+aside{border-left:3px solid #006c69;padding:4px 16px;background:#edf3ed;margin:22px 0}
+@media(max-width:650px){main{padding:10px 14px}.cols{grid-template-columns:1fr}.box{padding:14px}.lead{font-size:20px}}
+@media print{main{padding:0}body{background:white;font-size:12pt}.cols,table,aside{break-inside:avoid}.scroll{overflow:visible}th,td{padding:4px}table{font-size:11pt}h2{break-after:avoid}}
+</style></head>
+<body><main>
+<header><span>SparseNILM &nbsp; / &nbsp; Quantum Viterbi</span><span>Stage 8 &nbsp; · &nbsp; 17 December 2026</span></header>
+<h1>How many probability bits does SparseNILM need?</h1>
+<p class="lead">The original two-reading decoder and the longer path decoder need different precision settings to reproduce their answers. Both can use smaller circuits. A single setting of 21 fractional bits matched both targets in this study.</p>
+<div class="cols">
+<div><span class="big">21 fractional bits</span><b>Two readings</b> · All 310,400 model decisions matched the original floating-point decoder. First-phase cost fell 5.4% and peak width fell from 115 to 106 qubits.</div>
+<div><span class="big">16 fractional bits</span><b>Eight readings</b> · All 44,291 supported paths matched the Stage 7 decoder. On 330 selected groups, first-phase cost fell 19.4% and peak width fell from 173 to 149 qubits.</div>
+</div>
+<h2>How much does rounding change?</h2>
+<p>Every input term is a negative log probability. We kept the integer part and varied the number of bits following the binary point. Each saving compares the same logical memory circuit with its 24-fractional-bit version.</p>
+<div class="scroll"><table><thead><tr><th>Fractional bits</th><th>Pair changes¹</th><th>Pair CX saved</th><th>Path changes²</th><th>Path sample CX saved</th></tr></thead><tbody>
+<tr><td>8</td><td>58</td><td>31.6%</td><td>28</td><td>39.8%</td></tr>
+<tr><td>12</td><td>1</td><td>23.5%</td><td>3</td><td>29.4%</td></tr>
+<tr class="mark"><td>16</td><td>2</td><td>15.9%</td><td>0</td><td>19.4%</td></tr>
+<tr><td>18</td><td>8</td><td>12.0%</td><td>1</td><td>14.5%</td></tr>
+<tr class="mark"><td>21</td><td>0</td><td>5.4%</td><td>0</td><td>7.2%</td></tr>
+<tr><td>24</td><td>8</td><td>Baseline</td><td>0</td><td>Baseline</td></tr>
+</tbody></table></div>
+<p class="note">¹ Compared with the original two-reading floating-point product. ² Compared with the Stage 7 fixed-point path. The two tests use separate references. A match at one precision does not guarantee a match at every higher precision.</p>
+<h2>Inspect individual loads</h2>
+<p>Move the precision slider to see where averages hide a change in appliance predictions. The bar shows the fraction of baseline gate cost remaining across all models. The table shows only the model you choose.</p>
+<section class="box">
+<div class="fields"><label>Decoder<select id="mode"><option value="pair">Two readings</option><option value="path">Eight readings</option></select></label>
+<label>Model<select id="model"></select></label>
+<label>Fractional bits · <output id="bits" for="slider">12</output><input id="slider" type="range" min="0" max="24" step="1" value="12"></label></div>
+<p id="result" aria-live="polite"></p><div class="bar"><div id="fill"></div></div>
+<div class="scroll"><table><thead><tr><th>Load</th><th>Reference DA</th><th>Current DA</th><th>Δ DA (pp)</th><th>Δ FS F1 (pp)</th><th>MAE (A)</th></tr></thead><tbody id="body"></tbody></table></div>
+<p class="note">DA is disaggregation accuracy. FS F1 gives partial credit for a correct on-state with a different appliance level. Differences are in percentage points. MAE is mean absolute current error in amperes. “All” pools loads within the selected model.</p>
+<noscript>Enable JavaScript for the comparison or use the CSV files below.</noscript>
+</section>
+<h2>What the averages miss</h2>
+<p><b>Two readings.</b> Twelve fractional bits reproduced all 50,400 final-week decisions. The only difference across the paper models was the 13.3 → 14.7 A pair with 15 loads. The leading floating-point products differ by one representable step. The compressed words tie, so the earlier address wins. Seven other original ties split at 24 bits. At 18 bits every two-reading decision matched the fixed-point baseline.</p>
+<p><b>Eight readings.</b> At eight fractional bits all 330 sampled paths matched. Testing every complete stride-seven block revealed 28 changed paths. The largest absolute change in per-load disaggregation accuracy was 0.921 percentage points. At 12 bits it was 0.083 percentage points. At 16 bits every supported traceback matched, even though four intermediate choices in the smaller sample changed.</p>
+<aside><p><strong>What to test next.</strong> Use 21 fractional bits when both tested outputs must be preserved with one setting. Evaluate 12 bits as a lower-cost candidate on an independent recording before choosing any tolerance. At 12 bits, rescoring 437 candidates from 214 ambiguous pairs recovered every original decision here. Identifying those candidates required a classical scan of 198,303,296 scores.</p></aside>
+<h2>Scope and checks</h2>
+<p>The five paper models use 52,000 pairs each with training overlap. The five week models reserve the last 10,080 endpoints each. Both groups reuse a single AMPds recording. Of 310,400 decisions, 57 unsupported pairs returned state zero and 180 singletons needed no search. Of 44,340 eight-reading blocks, 49 lacked a legal path and were excluded from path accuracy.</p>
+<p>For the two-reading cost, we counted one phase per nontrivial occurrence at incumbent zero, using the packed circuit. For longer paths, we used one phase on the largest interior group per sampled window with the Stage 7 row circuit. One CX or CZ counts as one CX equivalent and one CCX counts as six. This includes undoing the reads. The counts exclude the classical support scan, input preparation, feedback, routing and error correction.</p>
+<p>We separately ran 72 gate-derived search trajectories and 73,728 analytic trials on 12 example inputs at six precisions. All selected the corresponding compressed optimum. These finite checks do not guarantee success in other searches. The study measures logical circuits in a simulator. It establishes no wall-time advantage.</p>
+<h2>Data and verification</h2>
+<p><a href="summary.csv">All 25 settings</a> · <a href="pairs.csv">Pair outcomes</a> · <a href="appliances.csv">Per-load metrics</a> · <a href="differences.csv">Changed inputs</a> · <a href="blocks.csv">Full path check</a> · <a href="block_accuracy.csv">Path metrics</a> · <a href="paths.csv">Sampled circuits</a> · <a href="searches.csv">Search runs</a> · <a href="verified.json">Verification</a></p>
+<footer><span>AMPds Release 1 &nbsp; / &nbsp; Ten frozen models</span><span>Logical circuit simulation</span></footer>
+</main>
+<script>
+const study=/*RESULTS*/null;
+const element=id=>document.getElementById(id);
+const mode=element('mode'), model=element('model'), slider=element('slider');
+const percent=x=>x===null?'—':(100*x).toFixed(4)+'%';
+const delta=(x,y)=>x===null||y===null?'—':(x>y?'+':'')+((x-y)*100).toFixed(4);
+if(study){
+for(const name of Object.keys(study.pair))model.add(new Option((name.startsWith('week')?'Final week':'Paper')+' · '+Number(name.slice(-2))+' loads',name));
+model.value='paper_15';
+function render(){
+  const f=slider.value,s=study.summary[+f],pair=mode.value==='pair';
+  const selected=study[mode.value][model.value],ref=selected[pair?'float':'24'];
+  const saving=+(pair?s.pair_saving:s.row_saving);
+  element('bits').textContent=f;
+  element('result').textContent='All models · '+(100*saving).toFixed(1)+'% of first-phase CX saved · '+(pair?s.pairs_vs_float+' changed pairs out of 310,400':s.paths_vs_24+' changed paths out of 44,291');
+  element('fill').style.width=100*(1-saving)+'%';
+  element('body').innerHTML=selected[f].map(([label,da,fs,mae],i)=>{
+    const [,base,score]=ref[i];
+    return '<tr class="'+(da!==base||fs!==score?'mark':'')+'"><td>'+label+'</td><td>'+percent(base)+'</td><td>'+percent(da)+'</td><td>'+delta(da,base)+'</td><td>'+delta(fs,score)+'</td><td>'+mae.toFixed(5)+'</td></tr>';
+  }).join('');
+}
+mode.onchange=model.onchange=slider.oninput=render;
+render();
+}
+</script></body></html>
